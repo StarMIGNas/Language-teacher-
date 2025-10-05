@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS Studio - Текст в речь</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eee;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        select, input[type="range"] {
+            padding: 8px 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .range-value {
+            text-align: center;
+            font-weight: bold;
+            color: #3498db;
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        .voice-info {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 3px;
+        }
+
+        .text-input-section {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+            margin-bottom: 15px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-secondary {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #c0392b;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #219a52;
+        }
+
+        /* Стили для строк с текстом и кнопками */
+        .lines-container {
+            padding: 0;
+        }
+
+        .text-line {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background-color 0.2s;
+        }
+
+        .text-line:hover {
+            background-color: #f8f9fa;
+        }
+
+        .text-line.playing {
+            background-color: #e3f2fd;
+            border-left: 4px solid #3498db;
+        }
+
+        .line-text {
+            flex: 1;
+            font-size: 16px;
+            line-height: 1.5;
+            padding-right: 15px;
+        }
+
+        .line-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .play-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .play-btn:hover {
+            background: #219a52;
+            transform: scale(1.05);
+        }
+
+        .play-btn.playing {
+            background: #e74c3c;
+        }
+
+        .line-number {
+            background: #3498db;
+            color: white;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .status-indicator {
+            font-size: 12px;
+            color: #95a5a6;
+            margin-top: 5px;
+        }
+
+        .test-voice-btn {
+            background: #9b59b6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+
+        .test-voice-btn:hover {
+            background: #8e44ad;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 TTS Studio</h1>
+            <p>Преобразование текста в речь - строка за строкой</p>
+        </div>
+
+        <div class="controls">
+            <div class="control-item">
+                <label for="voiceSelect">Голос:</label>
+                <select id="voiceSelect">
+                    <option value="">Загрузка голосов...</option>
+                </select>
+                <div class="voice-info" id="voiceInfo">Выберите голос для синтеза речи</div>
+                <button class="test-voice-btn" onclick="testVoice()">🔊 Тест голоса</button>
+            </div>
+            <div class="control-item">
+                <label for="rateSelect">Скорость:</label>
+                <input type="range" id="rateSelect" min="0.5" max="2" step="0.1" value="1">
+                <div class="range-value" id="rateValue">1.0</div>
+            </div>
+            <div class="control-item">
+                <label for="pitchSelect">Высота тона:</label>
+                <input type="range" id="pitchSelect" min="0.5" max="2" step="0.1" value="1">
+                <div class="range-value" id="pitchValue">1.0</div>
+            </div>
+        </div>
+
+        <div class="text-input-section">
+            <textarea id="textInput" placeholder="Введите ваш текст здесь... Например:&#10;Привет, как дела?&#10;Сегодня прекрасная погода&#10;Давайте изучать английский язык"></textarea>
+            <div class="action-buttons">
+                <button class="btn-primary" onclick="splitTextIntoLines()">▶ Разделить на строки</button>
+                <button class="btn-success" onclick="playAllLines()">🎵 Воспроизвести всё</button>
+                <button class="btn-secondary" onclick="clearAll()">❌ Очистить все</button>
+            </div>
+        </div>
+
+        <div class="lines-container" id="linesContainer">
+            <div class="empty-state">
+                Введите текст выше и нажмите "Разделить на строки"
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let voices = [];
+        let currentPlayingIndex = null;
+        let voicesLoaded = false;
+
+        // Функция для получения ВСЕХ голосов
+        function loadAllVoices() {
+            const allVoices = speechSynthesis.getVoices();
+            const voiceSelect = document.getElementById('voiceSelect');
+            const voiceInfo = document.getElementById('voiceInfo');
+            
+            // Очищаем список
+            voiceSelect.innerHTML = '';
+            
+            if (allVoices.length === 0) {
+                voiceSelect.innerHTML = '<option value="">Голоса не найдены</option>';
+                voiceInfo.textContent = 'Голоса не загружены. Попробуйте обновить страницу.';
+                return;
+            }
+
+            // Группируем голоса по языку
+            const voicesByLang = {};
+            allVoices.forEach(voice => {
+                const lang = voice.lang;
+                if (!voicesByLang[lang]) {
+                    voicesByLang[lang] = [];
+                }
+                voicesByLang[lang].push(voice);
+            });
+
+            // Сортируем языки (английский и русский первыми)
+            const sortedLangs = Object.keys(voicesByLang).sort((a, b) => {
+                if (a.startsWith('en') || a.startsWith('ru')) return -1;
+                if (b.startsWith('en') || b.startsWith('ru')) return 1;
+                return a.localeCompare(b);
+            });
+
+            // Добавляем голоса в выпадающий список
+            sortedLangs.forEach(lang => {
+                const optgroup = document.createElement('optgroup');
+                optgroup.label = `🌐 ${lang}`;
+                
+                voicesByLang[lang].forEach(voice => {
+                    const option = document.createElement('option');
+                    option.value = voice.name;
+                    option.textContent = `${voice.name} (${voice.lang})`;
+                    
+                    // Помечаем качественные голоса
+                    if (voice.name.includes('Google') || 
+                        voice.name.includes('Microsoft') || 
+                        voice.name.includes('Alex') ||
+                        voice.name.includes('Samantha') ||
+                        voice.name.includes('Yuri')) {
+                        option.textContent += ' ★';
+                    }
+                    
+                    optgroup.appendChild(option);
+                });
+                
+                voiceSelect.appendChild(optgroup);
+            });
+
+            // Автоматически выбираем лучший голос
+            selectBestVoice();
+            voicesLoaded = true;
+            voiceInfo.textContent = `Загружено ${allVoices.length} голосов`;
+        }
+
+        // Функция для автоматического выбора лучшего голоса
+        function selectBestVoice() {
+            const voiceSelect = document.getElementById('voiceSelect');
+            const allVoices = speechSynthesis.getVoices();
+            
+            // Приоритеты голосов
+            const preferredVoices = [
+                // Google голоса (обычно лучшие)
+                { pattern: /google.*english/i, lang: 'en' },
+                { pattern: /google.*русский/i, lang: 'ru' },
+                { pattern: /google/i, lang: 'any' },
+                
+                // Microsoft голоса
+                { pattern: /microsoft.*david/i, lang: 'en' },
+                { pattern: /microsoft.*zira/i, lang: 'en' },
+                { pattern: /microsoft.*irina/i, lang: 'ru' },
+                { pattern: /microsoft/i, lang: 'any' },
+                
+                // Системные голоса (Mac)
+                { pattern: /alex/i, lang: 'en' },
+                { pattern: /samantha/i, lang: 'en' },
+                { pattern: /yuri/i, lang: 'ru' },
+                
+                // Любой английский голос
+                { pattern: /english/i, lang: 'en' },
+                
+                // Любой русский голос
+                { pattern: /russian/i, lang: 'ru' },
+                { pattern: /русский/i, lang: 'ru' }
+            ];
+
+            for (const preferred of preferredVoices) {
+                for (const voice of allVoices) {
+                    const langMatch = preferred.lang === 'any' || 
+                                    (preferred.lang === 'en' && voice.lang.startsWith('en')) ||
+                                    (preferred.lang === 'ru' && voice.lang.startsWith('ru'));
+                    
+                    if (langMatch && preferred.pattern.test(voice.name)) {
+                        voiceSelect.value = voice.name;
+                        return;
+                    }
+                }
+            }
+
+            // Если не нашли предпочтительный, выбираем первый доступный
+            if (allVoices.length > 0) {
+                voiceSelect.value = allVoices[0].name;
+            }
+        }
+
+        // Тестирование голоса
+        function testVoice() {
+            if (!voicesLoaded) {
+                alert('Голоса еще не загружены. Подождите немного.');
+                return;
+            }
+
+            const testTexts = {
+                'en': "Hello! This is a test of text to speech synthesis.",
+                'ru': "Привет! Это тест синтеза речи из текста.",
+                'default': "Hello! This is a voice test."
+            };
+
+            const voiceSelect = document.getElementById('voiceSelect');
+            const selectedVoiceName = voiceSelect.value;
+            const allVoices = speechSynthesis.getVoices();
+            const selectedVoice = allVoices.find(voice => voice.name === selectedVoiceName);
+
+            if (!selectedVoice) {
+                alert('Выберите голос из списка');
+                return;
+            }
+
+            // Определяем язык для тестового текста
+            let testText = testTexts.default;
+            if (selectedVoice.lang.startsWith('en')) {
+                testText = testTexts.en;
+            } else if (selectedVoice.lang.startsWith('ru')) {
+                testText = testTexts.ru;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(testText);
+            utterance.voice = selectedVoice;
+            utterance.rate = document.getElementById('rateSelect').value;
+            utterance.pitch = document.getElementById('pitchSelect').value;
+
+            speechSynthesis.speak(utterance);
+        }
+
+        // Обновление значений диапазонов
+        document.getElementById('rateSelect').addEventListener('input', function() {
+            document.getElementById('rateValue').textContent = this.value;
+        });
+
+        document.getElementById('pitchSelect').addEventListener('input', function() {
+            document.getElementById('pitchValue').textContent = this.value;
+        });
+
+        // Разделение текста на строки
+        function splitTextIntoLines() {
+            const textInput = document.getElementById('textInput').value.trim();
+            if (!textInput) {
+                alert('Пожалуйста, введите текст');
+                return;
+            }
+
+            const lines = textInput.split('\n').filter(line => line.trim() !== '');
+            const container = document.getElementById('linesContainer');
+            container.innerHTML = '';
+
+            if (lines.length === 0) {
+                container.innerHTML = '<div class="empty-state">Нет текста для отображения</div>';
+                return;
+            }
+
+            lines.forEach((line, index) => {
+                const lineElement = document.createElement('div');
+                lineElement.className = 'text-line';
+                lineElement.innerHTML = `
+                    <div class="line-number">${index + 1}</div>
+                    <div class="line-text">${line}</div>
+                    <div class="line-controls">
+                        <button class="play-btn" onclick="playLine(${index})" id="play-btn-${index}">▶</button>
+                    </div>
+                    <div class="status-indicator" id="status-${index}"></div>
+                `;
+                container.appendChild(lineElement);
+            });
+        }
+
+        // Воспроизведение строки
+        function playLine(index) {
+            const lines = document.querySelectorAll('.line-text');
+            const button = document.getElementById(`play-btn-${index}`);
+            const status = document.getElementById(`status-${index}`);
+            const lineElement = button.closest('.text-line');
+
+            // Если уже воспроизводится эта же строка - останавливаем
+            if (currentPlayingIndex === index && speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+                button.innerHTML = '▶';
+                button.classList.remove('playing');
+                lineElement.classList.remove('playing');
+                currentPlayingIndex = null;
+                status.textContent = 'Остановлено';
+                return;
+            }
+
+            // Останавливаем текущее воспроизведение
+            if (speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+                // Сбрасываем предыдущую кнопку
+                if (currentPlayingIndex !== null) {
+                    const prevButton = document.getElementById(`play-btn-${currentPlayingIndex}`);
+                    const prevStatus = document.getElementById(`status-${currentPlayingIndex}`);
+                    const prevLineElement = prevButton.closest('.text-line');
+                    prevButton.innerHTML = '▶';
+                    prevButton.classList.remove('playing');
+                    prevLineElement.classList.remove('playing');
+                    prevStatus.textContent = 'Прервано';
+                }
+            }
+
+            // Получаем настройки
+            const voiceSelect = document.getElementById('voiceSelect');
+            const rate = document.getElementById('rateSelect').value;
+            const pitch = document.getElementById('pitchSelect').value;
+            const allVoices = speechSynthesis.getVoices();
+            const selectedVoice = allVoices.find(voice => voice.name === voiceSelect.value);
+
+            // Создаем utterance
+            const utterance = new SpeechSynthesisUtterance(lines[index].textContent);
+            utterance.rate = rate;
+            utterance.pitch = pitch;
+            
+            if (selectedVoice) {
+                utterance.voice = selectedVoice;
+            }
+
+            // Обновляем UI
+            button.innerHTML = '⏹';
+            button.classList.add('playing');
+            lineElement.classList.add('playing');
+            status.textContent = 'Воспроизводится...';
+            currentPlayingIndex = index;
+
+            // Обработчики событий
+            utterance.onend = function() {
+                button.innerHTML = '▶';
+                button.classList.remove('playing');
+                lineElement.classList.remove('playing');
+                status.textContent = 'Завершено';
+                currentPlayingIndex = null;
+            };
+
+            utterance.onerror = function(event) {
+                button.innerHTML = '▶';
+                button.classList.remove('playing');
+                lineElement.classList.remove('playing');
+                status.textContent = 'Ошибка: ' + event.error;
+                currentPlayingIndex = null;
+            };
+
+            // Запускаем воспроизведение
+            speechSynthesis.speak(utterance);
+        }
+
+        // Воспроизведение всех строк подряд
+        function playAllLines() {
+            const lines = document.querySelectorAll('.line-text');
+            if (lines.length === 0) {
+                alert('Сначала разделите текст на строки');
+                return;
+            }
+
+            let currentLine = 0;
+            
+            function playNextLine() {
+                if (currentLine >= lines.length) return;
+                
+                playLine(currentLine);
+                
+                // Ждем окончания воспроизведения текущей строки
+                const checkEnd = setInterval(() => {
+                    if (!speechSynthesis.speaking) {
+                        clearInterval(checkEnd);
+                        currentLine++;
+                        setTimeout(playNextLine, 500); // Пауза между строками
+                    }
+                }, 100);
+            }
+            
+            playNextLine();
+        }
+
+        // Очистка всего
+        function clearAll() {
+            speechSynthesis.cancel();
+            document.getElementById('textInput').value = '';
+            document.getElementById('linesContainer').innerHTML = 
+                '<div class="empty-state">Введите текст выше и нажмите "Разделить на строки"</div>';
+            currentPlayingIndex = null;
+        }
+
+        // Инициализация при загрузке
+        window.addEventListener('load', function() {
+            // Загружаем голоса сразу
+            loadAllVoices();
+            
+            // И также слушаем событие изменения голосов (может прийти позже)
+            speechSynthesis.addEventListener('voiceschanged', loadAllVoices);
+            
+            // Дополнительная попытка загрузки через 2 секунды
+            setTimeout(loadAllVoices, 2000);
+        });
+
+        // Останавливаем воспроизведение при закрытии страницы
+        window.addEventListener('beforeunload', () => {
+            speechSynthesis.cancel();
+        });
+    </script>
+</body>
+</html>
