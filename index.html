@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS Studio - Multilingual Text to Speech</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eee;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        select, input[type="range"] {
+            padding: 8px 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .range-value {
+            text-align: center;
+            font-weight: bold;
+            color: #3498db;
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        .voice-info {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 3px;
+        }
+
+        .text-input-section {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+            margin-bottom: 15px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-secondary {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #c0392b;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #219a52;
+        }
+
+        .language-badges {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .lang-badge {
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: bold;
+            background: #f1f2f6;
+            color: #2d3436;
+        }
+
+        .lang-en { background: #74b9ff; color: white; }
+        .lang-ar { background: #a29bfe; color: white; }
+        .lang-ru { background: #fd79a8; color: white; }
+        .lang-unknown { background: #dfe6e9; color: #636e72; }
+
+        .lines-container {
+            padding: 0;
+        }
+
+        .text-line {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background-color 0.2s;
+            flex-wrap: wrap;
+        }
+
+        .text-line:hover {
+            background-color: #f8f9fa;
+        }
+
+        .text-line.playing {
+            background-color: #e3f2fd;
+            border-left: 4px solid #3498db;
+        }
+
+        .line-text {
+            flex: 1;
+            font-size: 16px;
+            line-height: 1.5;
+            padding-right: 15px;
+            min-width: 200px;
+        }
+
+        .line-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .play-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .play-btn:hover {
+            background: #219a52;
+            transform: scale(1.05);
+        }
+
+        .play-btn.playing {
+            background: #e74c3c;
+        }
+
+        .line-number {
+            background: #3498db;
+            color: white;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .line-language {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 8px;
+            margin-left: 10px;
+            font-weight: bold;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .status-indicator {
+            font-size: 12px;
+            color: #95a5a6;
+            margin-top: 5px;
+            width: 100%;
+            padding-left: 35px;
+        }
+
+        .test-voice-btn {
+            background: #9b59b6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 5px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+
+        .test-voice-btn:hover {
+            background: #8e44ad;
+        }
+
+        .auto-lang-info {
+            font-size: 12px;
+            color: #3498db;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌍 Nassers Studio</h1>
+            <p>Multilingual Text to Speech - English, Arabic, Russian</p>
+            <div class="language-badges">
+                <span class="lang-badge lang-en">English</span>
+                <span class="lang-badge lang-ar">العربية</span>
+                <span class="lang-badge lang-ru">Русский</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-item">
+                <label for="voiceSelect">Voice / Голос / صوت:</label>
+                <select id="voiceSelect">
+                    <option value="">Loading voices...</option>
+                </select>
+                <div class="voice-info" id="voiceInfo">Select a voice for speech synthesis</div>
+                <button class="test-voice-btn" onclick="testVoice()">🔊 Test Voice</button>
+            </div>
+            <div class="control-item">
+                <label for="rateSelect">Speed / Скорость / السرعة:</label>
+                <input type="range" id="rateSelect" min="0.5" max="2" step="0.1" value="1">
+                <div class="range-value" id="rateValue">1.0</div>
+            </div>
+            <div class="control-item">
+                <label for="pitchSelect">Pitch / Высота / حدة الصوت:</label>
+                <input type="range" id="pitchSelect" min="0.5" max="2" step="0.1" value="1">
+                <div class="range-value" id="pitchValue">1.0</div>
+            </div>
+        </div>
+
+        <div class="text-input-section">
+            <textarea id="textInput" placeholder="Enter text in multiple languages... For example / Например / على سبيل المثال:&#10;Hello! Welcome to our multilingual TTS studio.&#10;مرحبا! اهلا وسهلا في استوديو النص إلى كلام متعدد اللغات.&#10;Привет! Добро пожаловать в нашу многоязычную TTS студию."></textarea>
+            <div class="action-buttons">
+                <button class="btn-primary" onclick="splitTextIntoLines()">▶ Split into Lines</button>
+                <button class="btn-success" onclick="playAllLines()">🎵 Play All</button>
+                <button class="btn-secondary" onclick="clearAll()">❌ Clear All</button>
+            </div>
+            <div class="auto-lang-info">The language will be detected automatically for each line</div>
+        </div>
+
+        <div class="lines-container" id="linesContainer">
+            <div class="empty-state">
+                Enter text above and click "Split into Lines"
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let voices = [];
+        let currentPlayingIndex = null;
+        let voicesLoaded = false;
+
+        // Language detection patterns
+        const languagePatterns = {
+            'en': /\b(the|hello|and|to|in|is|you|that|it|for)\b/i,
+            'ar': /[\u0600-\u06FF]/,
+            'ru': /[\u0400-\u04FF]/
+        };
+
+        // Language names for display
+        const languageNames = {
+            'en': 'English',
+            'ar': 'العربية',
+            'ru': 'Русский',
+            'unknown': 'Unknown'
+        };
+
+        // Language classes for styling
+        const languageClasses = {
+            'en': 'lang-en',
+            'ar': 'lang-ar',
+            'ru': 'lang-ru',
+            'unknown': 'lang-unknown'
+        };
+
+        // Test texts for different languages
+        const testTexts = {
+            'en': "Hello! This is a test of the multilingual text to speech system.",
+            'ar': "مرحبا! هذا اختبار لنظام تحويل النص إلى كلام متعدد اللغات.",
+            'ru': "Привет! Это тест многоязычной системы преобразования текста в речь.",
+            'unknown': "Hello! This is a voice test."
+        };
+
+        // Detect language of a text string
+        function detectLanguage(text) {
+            for (const [lang, pattern] of Object.entries(languagePatterns)) {
+                if (pattern.test(text)) {
+                    return lang;
+                }
+            }
+            return 'unknown';
+        }
+
+        // Load all available voices
+        function loadAllVoices() {
+            const allVoices = speechSynthesis.getVoices();
+            const voiceSelect = document.getElementById('voiceSelect');
+            const voiceInfo = document.getElementById('voiceInfo');
+            
+            // Clear the list
+            voiceSelect.innerHTML = '';
+            
+            if (allVoices.length === 0) {
+                voiceSelect.innerHTML = '<option value="">No voices found</option>';
+                voiceInfo.textContent = 'Voices not loaded. Try refreshing the page.';
+                return;
+            }
+
+            // Group voices by language
+            const voicesByLang = {};
+            allVoices.forEach(voice => {
+                const lang = voice.lang;
+                if (!voicesByLang[lang]) {
+                    voicesByLang[lang] = [];
+                }
+                voicesByLang[lang].push(voice);
+            });
+
+            // Sort languages (English, Arabic, Russian first)
+            const sortedLangs = Object.keys(voicesByLang).sort((a, b) => {
+                if (a.startsWith('en')) return -1;
+                if (b.startsWith('en')) return 1;
+                if (a.startsWith('ar')) return -1;
+                if (b.startsWith('ar')) return 1;
+                if (a.startsWith('ru')) return -1;
+                if (b.startsWith('ru')) return 1;
+                return a.localeCompare(b);
+            });
+
+            // Add voices to dropdown
+            sortedLangs.forEach(lang => {
+                const optgroup = document.createElement('optgroup');
+                optgroup.label = `🌐 ${lang}`;
+                
+                voicesByLang[lang].forEach(voice => {
+                    const option = document.createElement('option');
+                    option.value = voice.name;
+                    option.textContent = `${voice.name}`;
+                    
+                    // Mark quality voices
+                    if (voice.name.includes('Google') || 
+                        voice.name.includes('Microsoft') || 
+                        voice.name.includes('Alex') ||
+                        voice.name.includes('Samantha') ||
+                        voice.name.includes('Yuri') ||
+                        voice.name.includes('Laila') ||
+                        voice.name.includes('Mehdi')) {
+                        option.textContent += ' ★';
+                    }
+                    
+                    optgroup.appendChild(option);
+                });
+                
+                voiceSelect.appendChild(optgroup);
+            });
+
+            // Auto-select the best voice
+            selectBestVoice();
+            voicesLoaded = true;
+            voiceInfo.textContent = `Loaded ${allVoices.length} voices`;
+        }
+
+        // Auto-select the best available voice
+        function selectBestVoice() {
+            const voiceSelect = document.getElementById('voiceSelect');
+            const allVoices = speechSynthesis.getVoices();
+            
+            // Voice preferences in priority order
+            const preferredVoices = [
+                // English voices
+                { pattern: /google.*english/i, lang: 'en' },
+                { pattern: /microsoft.*david/i, lang: 'en' },
+                { pattern: /microsoft.*zira/i, lang: 'en' },
+                { pattern: /alex/i, lang: 'en' },
+                { pattern: /samantha/i, lang: 'en' },
+                
+                // Arabic voices
+                { pattern: /google.*arabic/i, lang: 'ar' },
+                { pattern: /microsoft.*naayf/i, lang: 'ar' },
+                { pattern: /laila/i, lang: 'ar' },
+                { pattern: /mehdi/i, lang: 'ar' },
+                
+                // Russian voices
+                { pattern: /google.*russian/i, lang: 'ru' },
+                { pattern: /microsoft.*irina/i, lang: 'ru' },
+                { pattern: /yuri/i, lang: 'ru' },
+                { pattern: /milena/i, lang: 'ru' },
+                
+                // Any English voice
+                { pattern: /english/i, lang: 'en' },
+                
+                // Any Arabic voice
+                { pattern: /arabic/i, lang: 'ar' },
+                
+                // Any Russian voice
+                { pattern: /russian/i, lang: 'ru' },
+                { pattern: /русский/i, lang: 'ru' }
+            ];
+
+            for (const preferred of preferredVoices) {
+                for (const voice of allVoices) {
+                    const langMatch = preferred.lang === 'any' || 
+                                    (preferred.lang === 'en' && voice.lang.startsWith('en')) ||
+                                    (preferred.lang === 'ar' && voice.lang.startsWith('ar')) ||
+                                    (preferred.lang === 'ru' && voice.lang.startsWith('ru'));
+                    
+                    if (langMatch && preferred.pattern.test(voice.name)) {
+                        voiceSelect.value = voice.name;
+                        return;
+                    }
+                }
+            }
+
+            // Fallback to first available voice
+            if (allVoices.length > 0) {
+                voiceSelect.value = allVoices[0].name;
+            }
+        }
+
+        // Find the best voice for a specific language
+        function findBestVoiceForLanguage(langCode) {
+            const allVoices = speechSynthesis.getVoices();
+            const langVoices = allVoices.filter(voice => voice.lang.startsWith(langCode));
+            
+            if (langVoices.length === 0) return null;
+            
+            // Prefer Google and Microsoft voices
+            const preferred = langVoices.find(voice => 
+                voice.name.includes('Google') || voice.name.includes('Microsoft')
+            );
+            
+            return preferred || langVoices[0];
+        }
+
+        // Test the selected voice
+        function testVoice() {
+            if (!voicesLoaded) {
+                alert('Voices not loaded yet. Please wait a moment.');
+                return;
+            }
+
+            const voiceSelect = document.getElementById('voiceSelect');
+            const selectedVoiceName = voiceSelect.value;
+            const allVoices = speechSynthesis.getVoices();
+            const selectedVoice = allVoices.find(voice => voice.name === selectedVoiceName);
+
+            if (!selectedVoice) {
+                alert('Please select a voice from the list');
+                return;
+            }
+
+            // Determine language for test text
+            let testText = testTexts.unknown;
+            if (selectedVoice.lang.startsWith('en')) {
+                testText = testTexts.en;
+            } else if (selectedVoice.lang.startsWith('ar')) {
+                testText = testTexts.ar;
+            } else if (selectedVoice.lang.startsWith('ru')) {
+                testText = testTexts.ru;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(testText);
+            utterance.voice = selectedVoice;
+            utterance.rate = document.getElementById('rateSelect').value;
+            utterance.pitch = document.getElementById('pitchSelect').value;
+
+            speechSynthesis.speak(utterance);
+        }
+
+        // Update range values display
+        document.getElementById('rateSelect').addEventListener('input', function() {
+            document.getElementById('rateValue').textContent = this.value;
+        });
+
+        document.getElementById('pitchSelect').addEventListener('input', function() {
+            document.getElementById('pitchValue').textContent = this.value;
+        });
+
+        // Split text into individual lines
+        function splitTextIntoLines() {
+            const textInput = document.getElementById('textInput').value.trim();
+            if (!textInput) {
+                alert('Please enter some text');
+                return;
+            }
+
+            const lines = textInput.split('\n').filter(line => line.trim() !== '');
+            const container = document.getElementById('linesContainer');
+            container.innerHTML = '';
+
+            if (lines.length === 0) {
+                container.innerHTML = '<div class="empty-state">No text to display</div>';
+                return;
+            }
+
+            lines.forEach((line, index) => {
+                const detectedLang = detectLanguage(line);
+                const langName = languageNames[detectedLang];
+                const langClass = languageClasses[detectedLang];
+                
+                const lineElement = document.createElement('div');
+                lineElement.className = 'text-line';
+                lineElement.innerHTML = `
+                    <div class="line-number">${index + 1}</div>
+                    <div class="line-text">${line}</div>
+                    <span class="line-language ${langClass}">${langName}</span>
+                    <div class="line-controls">
+                        <button class="play-btn" onclick="playLine(${index})" id="play-btn-${index}">▶</button>
+                    </div>
+                    <div class="status-indicator" id="status-${index}">Language: ${langName}</div>
+                `;
+                container.appendChild(lineElement);
+            });
+        }
+
+        // Play a specific line
+        function playLine(index) {
+            const lines = document.querySelectorAll('.line-text');
+            const button = document.getElementById(`play-btn-${index}`);
+            const status = document.getElementById(`status-${index}`);
+            const lineElement = button.closest('.text-line');
+
+            // Stop if the same line is already playing
+            if (currentPlayingIndex === index && speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+                button.innerHTML = '▶';
+                button.classList.remove('playing');
+                lineElement.classList.remove('playing');
+                currentPlayingIndex = null;
+                status.textContent = 'Stopped';
+                return;
+            }
+
+            // Stop current playback
+            if (speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+                // Reset previous button
+                if (currentPlayingIndex !== null) {
+                    const prevButton = document.getElementById(`play-btn-${currentPlayingIndex}`);
+                    const prevStatus = document.getElementById(`status-${currentPlayingIndex}`);
+                    const prevLineElement = prevButton.closest('.text-line');
+                    prevButton.innerHTML = '▶';
+                    prevButton.classList.remove('playing');
+                    prevLineElement.classList.remove('playing');
+                    prevStatus.textContent = 'Interrupted';
+                }
+            }
+
+            // Get current settings
+            const voiceSelect = document.getElementById('voiceSelect');
+            const rate = document.getElementById('rateSelect').value;
+            const pitch = document.getElementById('pitchSelect').value;
+            const allVoices = speechSynthesis.getVoices();
+            const selectedVoice = allVoices.find(voice => voice.name === voiceSelect.value);
+
+            // Detect language and find appropriate voice
+            const text = lines[index].textContent;
+            const detectedLang = detectLanguage(text);
+            let voiceToUse = selectedVoice;
+            
+            // Auto-switch to a voice matching the text language if available
+            const langVoice = findBestVoiceForLanguage(detectedLang);
+            if (langVoice && (!selectedVoice || !selectedVoice.lang.startsWith(detectedLang))) {
+                voiceToUse = langVoice;
+            }
+
+            // Create utterance
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = rate;
+            utterance.pitch = pitch;
+            
+            if (voiceToUse) {
+                utterance.voice = voiceToUse;
+            }
+
+            // Update UI
+            button.innerHTML = '⏹';
+            button.classList.add('playing');
+            lineElement.classList.add('playing');
+            status.textContent = `Playing... (Language: ${languageNames[detectedLang]})`;
+            currentPlayingIndex = index;
+
+            // Event handlers
+            utterance.onend = function() {
+                button.innerHTML = '▶';
+                button.classList.remove('playing');
+                lineElement.classList.remove('playing');
+                status.textContent = `Completed (Language: ${languageNames[detectedLang]})`;
+                currentPlayingIndex = null;
+            };
+
+            utterance.onerror = function(event) {
+                button.innerHTML = '▶';
+                button.classList.remove('playing');
+                lineElement.classList.remove('playing');
+                status.textContent = `Error: ${event.error} (Language: ${languageNames[detectedLang]})`;
+                currentPlayingIndex = null;
+            };
+
+            // Start playback
+            speechSynthesis.speak(utterance);
+        }
+
+        // Play all lines sequentially
+        function playAllLines() {
+            const lines = document.querySelectorAll('.line-text');
+            if (lines.length === 0) {
+                alert('Please split text into lines first');
+                return;
+            }
+
+            let currentLine = 0;
+            
+            function playNextLine() {
+                if (currentLine >= lines.length) return;
+                
+                playLine(currentLine);
+                
+                // Wait for current line to finish
+                const checkEnd = setInterval(() => {
+                    if (!speechSynthesis.speaking) {
+                        clearInterval(checkEnd);
+                        currentLine++;
+                        setTimeout(playNextLine, 500); // Pause between lines
+                    }
+                }, 100);
+            }
+            
+            playNextLine();
+        }
+
+        // Clear all text and lines
+        function clearAll() {
+            speechSynthesis.cancel();
+            document.getElementById('textInput').value = '';
+            document.getElementById('linesContainer').innerHTML = 
+                '<div class="empty-state">Enter text above and click "Split into Lines"</div>';
+            currentPlayingIndex = null;
+        }
+
+        // Initialize voices when they are loaded
+        window.speechSynthesis.onvoiceschanged = function() {
+            loadAllVoices();
+        };
+
+        // Initial load
+        loadAllVoices();
+    </script>
+</body>
+</html>
